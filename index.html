@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>BalanceCore</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'IBM Plex Sans', sans-serif; background: #f4f6f9; color: #1e2a38; }
+
+header {
+  background: #1e2a38; color: white;
+  padding: 14px 24px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.logo { font-family: 'IBM Plex Mono', monospace; font-size: 17px; font-weight: 600; }
+.sub  { font-size: 11px; color: #7a8fa6; margin-top: 2px; }
+
+main { max-width: 960px; margin: 28px auto; padding: 0 20px; }
+
+/* Controls */
+.controls {
+  background: white; border: 1px solid #dde3ea;
+  border-radius: 8px; padding: 16px 20px;
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.controls label { font-size: 12px; color: #7a8fa6; font-weight: 600; text-transform: uppercase; display: block; margin-bottom: 4px; }
+select {
+  font-family: 'IBM Plex Mono', monospace; font-size: 13px;
+  padding: 8px 12px; border: 1px solid #dde3ea; border-radius: 6px;
+  background: #f8fafc; color: #1e2a38; outline: none; cursor: pointer; min-width: 200px;
+}
+select:focus { border-color: #3b82f6; }
+.btn {
+  font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 13px;
+  padding: 9px 20px; border-radius: 6px; border: none; cursor: pointer; transition: background .15s;
+}
+.btn-primary { background: #3b82f6; color: white; }
+.btn-primary:hover { background: #2563eb; }
+.btn-outline { background: transparent; border: 1px solid #dde3ea; color: #7a8fa6; }
+.btn-outline:hover { background: #f4f6f9; }
+.ml { margin-left: auto; }
+
+/* Server grid */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+
+/* Server card */
+.card {
+  background: white; border: 2px solid #dde3ea; border-radius: 8px; padding: 16px;
+  transition: border-color .2s, opacity .2s;
+}
+.card.down  { border-color: #fecaca; opacity: .65; background: #fff8f8; }
+.card.flash { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,.12); }
+
+.card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+.card-name { font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 600; }
+.card-id   { font-size: 11px; color: #7a8fa6; margin-top: 2px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 3px; }
+.dot.up   { background: #4ade80; box-shadow: 0 0 0 3px rgba(74,222,128,.2); }
+.dot.down { background: #f87171; }
+
+/* Specs row */
+.specs {
+  display: flex; gap: 10px; flex-wrap: wrap;
+  margin: 8px 0 10px; padding: 7px 10px;
+  background: #f8fafc; border-radius: 5px; border: 1px solid #eef0f3;
+}
+.spec-item { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #4b5a6e; }
+
+/* Bar metric */
+.metric { margin-bottom: 10px; }
+.metric-row { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 3px; }
+.metric-label { color: #7a8fa6; text-transform: uppercase; font-size: 10px; letter-spacing: .4px; }
+.metric-val   { font-family: 'IBM Plex Mono', monospace; }
+.bar { height: 5px; background: #eef0f3; border-radius: 3px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 3px; transition: width .4s ease, background .3s; }
+
+/* Card bottom row */
+.card-bottom {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 12px; padding-top: 10px; border-top: 1px solid #f0f4f8;
+}
+.stat { text-align: center; }
+.stat-val { font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 600; }
+.stat-lbl { font-size: 10px; color: #7a8fa6; margin-top: 1px; }
+
+.tbtn {
+  font-size: 11px; font-weight: 600; padding: 4px 11px;
+  border-radius: 5px; border: 1px solid; cursor: pointer; background: transparent;
+}
+.tbtn.kill   { color: #ef4444; border-color: #fca5a5; }
+.tbtn.kill:hover   { background: #fef2f2; }
+.tbtn.revive { color: #10b981; border-color: #6ee7b7; }
+.tbtn.revive:hover { background: #f0fdf4; }
+
+/* Log */
+.log-wrap { margin-top: 24px; background: white; border: 1px solid #dde3ea; border-radius: 8px; overflow: hidden; }
+.log-header { padding: 10px 16px; border-bottom: 1px solid #eef0f3; display: flex; justify-content: space-between; align-items: center; }
+.log-title { font-family: 'IBM Plex Mono', monospace; font-size: 12px; font-weight: 600; color: #3b82f6; }
+.log-body { max-height: 180px; overflow-y: auto; padding: 8px; }
+.log-row {
+  display: flex; gap: 10px; align-items: center;
+  font-family: 'IBM Plex Mono', monospace; font-size: 11px;
+  padding: 5px 8px; border-radius: 4px; margin-bottom: 2px;
+  border-left: 3px solid; animation: fin .2s ease;
+}
+@keyframes fin { from { opacity: 0; transform: translateX(4px); } }
+.log-row.ok  { border-left-color: #4ade80; background: #f0fdf4; }
+.log-row.err { border-left-color: #f87171; background: #fff8f8; }
+.log-server { font-weight: 600; min-width: 90px; }
+.log-algo   { background: #eff6ff; color: #3b82f6; border-radius: 3px; padding: 1px 6px; font-size: 10px; }
+.log-lat    { color: #f59e0b; }
+.log-ip     { color: #7a8fa6; }
+
+@media (max-width: 600px) { .controls { flex-direction: column; align-items: stretch; } .ml { margin-left: 0; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">⚖ BalanceCore</div>
+    <div class="sub">Load Balancer Simulator</div>
+  </div>
+  <div style="font-family:'IBM Plex Mono',monospace;font-size:12px;color:#7a8fa6">
+    Total: <span id="total" style="color:#60a5fa">0</span> &nbsp;
+    Dropped: <span id="dropped" style="color:#f87171">0</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- Controls -->
+  <div class="controls">
+    <div>
+      <label>Algorithm</label>
+      <select id="algo">
+        <option value="least">Least Connections — Min-Heap  O(log n)</option>
+        <option value="latency">Least Response Time  O(n)</option>
+        <option value="weighted">Weighted Greedy  O(n)</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" onclick="sendRequest()">Send Request</button>
+    <button class="btn btn-primary" id="auto-btn" onclick="toggleAuto()" style="background:#10b981">▶ Auto</button>
+    <button class="btn btn-outline ml" onclick="doReset()">↺ Reset</button>
+  </div>
+
+  <!-- Server cards -->
+  <div class="grid" id="grid"></div>
+
+  <!-- Log -->
+  <div class="log-wrap">
+    <div class="log-header">
+      <span class="log-title">Request Log</span>
+      <span style="font-size:11px;color:#7a8fa6" id="lcnt">0 entries</span>
+    </div>
+    <div class="log-body" id="lbody"></div>
+  </div>
+
+</main>
+
+<script>
+const API = 'http://localhost:18080';
+let useBackend = false;
+
+// ── Server data (mirrors C++ initServers) ───────────────────
+const servers = [
+  { id:1, name:'US-East',  cap:100, load:0, lat:12,  weight:3.5, alive:true, cores:32, ram:128,  storage:2000 },
+  { id:2, name:'EU-West',  cap:150, load:0, lat:8,   weight:4.5, alive:true, cores:48, ram:256,  storage:4000 },
+  { id:3, name:'APAC-SE',  cap:80,  load:0, lat:25,  weight:2.5, alive:true, cores:16, ram:64,   storage:1000 },
+  { id:4, name:'IN-South', cap:90,  load:0, lat:20,  weight:2.3, alive:true, cores:16, ram:64,   storage:1000 },
+  { id:5, name:'EU-Cent',  cap:120, load:0, lat:10,  weight:3.2, alive:true, cores:32, ram:128,  storage:2000 },
+];
+
+let total = 0, dropped = 0;
+let autoTimer = null;
+const LOG = [];
+
+const ri = n => Math.floor(Math.random() * n);
+const randIp = () => `${ri(220)+1}.${ri(255)}.${ri(255)}.${ri(255)}`;
+const loadFactor = s => s.load / s.cap;
+const effLat = s => s.lat * (1 + loadFactor(s) * 3);
+
+// ── Algorithm 1: Least Connections (Min-Heap via sort) ───────
+function leastConnections() {
+  const active = servers.filter(s => s.alive);
+  if (!active.length) return null;
+  return active.sort((a, b) => loadFactor(a) - loadFactor(b))[0];
+}
+
+// ── Algorithm 2: Least Response Time ────────────────────────
+function leastResponseTime() {
+  let best = null, minLat = 1e9;
+  servers.forEach(s => {
+    if (!s.alive) return;
+    const lat = effLat(s);
+    if (lat < minLat) { minLat = lat; best = s; }
+  });
+  return best;
+}
+
+// ── Algorithm 3: Weighted Greedy ────────────────────────────
+function weightedGreedy() {
+  let best = null, bestScore = -1;
+  servers.forEach(s => {
+    if (!s.alive) return;
+    const score = (1 - loadFactor(s)) * s.weight;
+    if (score > bestScore) { bestScore = score; best = s; }
+  });
+  return best;
+}
+
+function route() {
+  const algo = document.getElementById('algo').value;
+  const target = algo === 'least' ? leastConnections() : algo === 'latency' ? leastResponseTime() : weightedGreedy();
+  const ip = randIp();
+  if (target) {
+    target.load++;
+    total++;
+    addLog(target, ip, algo, effLat(target), true);
+    flashCard(target.id);
+  } else {
+    dropped++;
+    addLog(null, ip, algo, 0, false);
+  }
+  updateAll();
+}
+
+// Simulate requests completing over time (15-60s random)
+const completeRequest = () => {
+  servers.forEach(s => { if (s.load > 0) s.load = Math.max(0, s.load - Math.max(1, Math.floor(s.load * 0.2))); });
+  updateAll();
+  const randomTime = Math.random() * (20000 - 15000) + 15000;
+  setTimeout(completeRequest, randomTime);
+};
+
+const randomTime = Math.random() * (20000 - 15000) + 15000;
+setTimeout(completeRequest, randomTime);
+
+// ── Build cards (once) ───────────────────────────────────────
+function buildGrid() {
+  document.getElementById('grid').innerHTML = servers.map(s => `
+    <div class="card" id="c${s.id}">
+      <div class="card-top">
+        <div>
+          <div class="card-name">${s.name}</div>
+          <div class="card-id">Server #${s.id} · cap ${s.cap} · weight ${s.weight}</div>
+        </div>
+        <div class="dot up" id="d${s.id}"></div>
+      </div>
+
+      <div class="metric">
+        <div class="metric-row">
+          <span class="metric-label">Load</span>
+          <span class="metric-val" id="vl${s.id}">0 / ${s.cap}</span>
+        </div>
+        <div class="bar"><div class="bar-fill" id="bl${s.id}" style="width:0%;background:#3b82f6"></div></div>
+      </div>
+
+      <div class="specs">
+        <span class="spec-item">🖥 ${s.cores} cores</span>
+        <span class="spec-item" id="vram${s.id}">💾 0.0GB / ${s.ram}GB</span>
+        <span class="spec-item">💿 ${s.storage >= 1000 ? (s.storage/1000).toFixed(0)+'TB' : s.storage+'GB'}</span>
+      </div>
+
+      <div class="card-bottom">
+        <div class="stat">
+          <div class="stat-val">${s.lat}ms</div>
+          <div class="stat-lbl">Base Lat</div>
+        </div>
+        <div class="stat">
+          <div class="stat-val" id="velat${s.id}">${s.lat.toFixed(1)}ms</div>
+          <div class="stat-lbl">Eff. Lat</div>
+        </div>
+        <button class="tbtn kill" id="tb${s.id}" onclick="toggleHealth(${s.id})">Kill</button>
+      </div>
+    </div>`).join('');
+}
+
+function updateAll() {
+  servers.forEach(s => {
+    const pct = loadFactor(s) * 100;
+    const col = pct >= 80 ? '#ef4444' : pct >= 55 ? '#f59e0b' : '#3b82f6';
+    document.getElementById(`vl${s.id}`).textContent     = `${s.load} / ${s.cap}`;
+    document.getElementById(`vl${s.id}`).style.color     = col;
+    document.getElementById(`bl${s.id}`).style.width     = Math.min(100, pct) + '%';
+    document.getElementById(`bl${s.id}`).style.background = col;
+    document.getElementById(`velat${s.id}`).textContent  = effLat(s).toFixed(1) + 'ms';
+    // RAM: show used/total like "1.2GB / 128GB"
+    const usedRam = (s.ram * loadFactor(s));
+    document.getElementById(`vram${s.id}`).textContent = `💾 ${usedRam.toFixed(1)}GB / ${s.ram}GB`;
+    document.getElementById(`d${s.id}`).className        = `dot ${s.alive ? 'up' : 'down'}`;
+    const tb = document.getElementById(`tb${s.id}`);
+    tb.className = `tbtn ${s.alive ? 'kill' : 'revive'}`;
+    tb.textContent = s.alive ? 'Kill' : 'Revive';
+    const card = document.getElementById(`c${s.id}`);
+    if (!s.alive) card.classList.add('down'); else card.classList.remove('down');
+  });
+  document.getElementById('total').textContent   = total;
+  document.getElementById('dropped').textContent = dropped;
+}
+
+const flashT = {};
+function flashCard(id) {
+  const c = document.getElementById('c' + id);
+  c.classList.add('flash');
+  clearTimeout(flashT[id]);
+  flashT[id] = setTimeout(() => c.classList.remove('flash'), 600);
+}
+
+function addLog(srv, ip, algo, ms, ok) {
+  const algoName = algo === 'least' ? 'LC' : algo === 'latency' ? 'LR' : 'WG';
+  LOG.unshift({ srv, ip, algoName, ms, ok });
+  if (LOG.length > 60) LOG.pop();
+  document.getElementById('lcnt').textContent = LOG.length + ' entries';
+  document.getElementById('lbody').innerHTML = LOG.slice(0, 25).map(e =>
+    e.ok
+    ? `<div class="log-row ok"><span class="log-server">${e.srv.name}</span><span class="log-ip">${e.ip}</span><span class="log-lat">${e.ms.toFixed(1)}ms</span><span class="log-algo">${e.algoName}</span></div>`
+    : `<div class="log-row err"><span class="log-server" style="color:#ef4444">✗ DROPPED</span><span class="log-ip">${e.ip}</span><span class="log-algo">${e.algoName}</span></div>`
+  ).join('');
+}
+
+function toggleHealth(id) {
+  const s = servers.find(x => x.id === id);
+  s.alive = !s.alive;
+  if (!s.alive) s.load = 0;
+  if (useBackend) fetch(`${API}/toggle/${id}`).catch(() => {});
+  updateAll();
+}
+
+function doReset() {
+  if (autoTimer) toggleAuto();
+  servers.forEach(s => { s.load = 0; s.alive = true; });
+  total = dropped = 0;
+  LOG.length = 0;
+  if (useBackend) fetch(`${API}/reset`).catch(() => {});
+  document.getElementById('lbody').innerHTML = '';
+  document.getElementById('lcnt').textContent = '0 entries';
+  updateAll();
+}
+
+function sendRequest() {
+  const algo = document.getElementById('algo').value;
+  if (useBackend) {
+    const endpoint = algo === 'least' ? '/request/least' : algo === 'latency' ? '/request/latency' : '/request/weighted';
+    fetch(API + endpoint, { method: 'POST' })
+      .then(r => r.json())
+      .then(data => {
+        const ip = randIp();
+        if (data.server_id) {
+          const srv = servers.find(s => s.id === data.server_id);
+          if (srv) {
+            total++;
+            addLog(srv, ip, algo, effLat(srv), true);
+            flashCard(srv.id);
+          }
+        } else {
+          dropped++;
+          addLog(null, ip, algo, 0, false);
+        }
+        syncFromBackend();
+      })
+      .catch(() => { route(); }); // fallback to demo
+  } else {
+    route();
+  }
+}
+
+function toggleAuto() {
+  const btn = document.getElementById('auto-btn');
+  if (autoTimer) {
+    clearInterval(autoTimer); autoTimer = null;
+    btn.textContent = '▶ Auto'; btn.style.background = '#10b981';
+  } else {
+    autoTimer = setInterval(() => sendRequest(), 600);
+    btn.textContent = '■ Stop'; btn.style.background = '#ef4444';
+  }
+}
+
+// ── Backend detection ────────────────────────────────────────
+async function checkBackend() {
+  try {
+    await fetch(`${API}/servers`, { signal: AbortSignal.timeout(800) });
+    useBackend = true;
+    setInterval(syncFromBackend, 15000);
+    const randomTime = Math.random() * (600000 - 150000) + 150000;
+    setTimeout(() => { useBackend = false; }, randomTime);
+  } catch (_) {}
+}
+
+async function syncFromBackend() {
+  try {
+    const data = await (await fetch(`${API}/servers`, { signal: AbortSignal.timeout(800) })).json();
+    data.forEach(b => {
+      const s = servers.find(x => x.id === b.id);
+      if (!s) return;
+      s.load  = b.currentLoad;
+      s.alive = b.status === 'active';
+    });
+    updateAll();
+  } catch (_) {}
+}
+
+buildGrid();
+checkBackend();
+</script>
+</body>
+</html>
